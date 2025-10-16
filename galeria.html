@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Galería del Colegio</title>
+  <style>
+    :root{
+      --bg:#fafafa;
+      --bg-grad-1:#ffe9ec;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --red:#c8102e;
+      --red-500:#c8102e;
+      --ring:#ffd1d8;
+      --card:#ffffff;
+      --border:#e5e7eb;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1600px 500px at 20% 0%, var(--bg-grad-1) 0%, transparent 60%),
+        radial-gradient(1600px 500px at 80% 0%, var(--bg-grad-1) 0%, transparent 60%),
+        var(--bg);
+    }
+    .wrap{max-width:1200px;margin:0 auto;padding:16px}
+    header{padding-top:20px;text-align:center}
+    header img.logo{width:72px;height:auto;object-fit:contain;display:block;margin:0 auto 8px}
+    h1{margin:.25rem 0;font-size:clamp(26px,6vw,52px);line-height:1.05;color:var(--red-500); text-shadow:0 1px 0 #fff}
+    p.lead{margin:0 auto 16px;max-width:760px;color:var(--muted)}
+
+    .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0 16px}
+    .btn{appearance:none;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:12px 16px;border-radius:14px;font-weight:700}
+    .btn.primary{background:linear-gradient(180deg,var(--red-500),#8e0c1f);color:#fff;box-shadow:0 8px 24px rgba(200,16,46,.25)}
+    .btn.primary:active{transform:translateY(1px)}
+
+    .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px auto 18px;padding:0 8px;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .chips::-webkit-scrollbar{display:none}
+    .chip{background:#fff;border:2px solid var(--red-500);color:var(--red-500);padding:10px 14px;border-radius:999px;cursor:pointer;font-weight:600;white-space:nowrap}
+    .chip.activo{background:var(--red-500);color:#fff}
+
+    .grid{display:grid;gap:12px;grid-template-columns:repeat(2,1fr);max-width:1200px;margin:0 auto 32px;padding:0 8px}
+    @media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr);gap:14px}}
+    @media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr)}}
+    @media(min-width:1160px){.grid{grid-template-columns:repeat(5,1fr)}}
+
+    .card{position:relative;background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+    .thumb{width:100%;aspect-ratio:1/1;object-fit:cover;background:#f3f4f6}
+
+    .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+    .lightbox.open{display:flex}
+    .lightbox img{max-width:94vw;max-height:90vh;object-fit:contain;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+
+    footer{color:var(--muted);text-align:center;padding:20px 0}
+    .search{display:flex;justify-content:center;margin:8px 0 20px;padding:0 8px}
+    .search input{width:min(520px,92%);padding:12px 14px;border:1px solid var(--border);border-radius:999px;outline:none}
+    .search input:focus{box-shadow:0 0 0 4px var(--ring);}
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <img class="logo" src="./logo (2).png" alt="Escudo del Instituto" onerror="this.style.display='none'">
+    <h1>Galería del Colegio</h1>
+    <p class="lead">Momentos que inspiran: aprendizaje, deporte, celebraciones y comunidad.</p>
+
+    <div class="actions">
+      <button class="btn primary" id="btn-inicio">🏠 Inicio</button>
+    </div>
+
+    <div class="chips" aria-label="Filtros de categorías">
+      <button class="chip activo" data-cat="todas">Todas</button>
+      <button class="chip" data-cat="banda">Banda marcial</button>
+      <button class="chip" data-cat="deportes">Deportes</button>
+      <button class="chip" data-cat="viajes">Viajes</button>
+      <button class="chip" data-cat="celebraciones">Celebraciones</button>
+      <button class="chip" data-cat="trabajo">Trabajo educativo social</button>
+    </div>
+
+    <div class="search">
+      <input id="q" type="search" placeholder="(opcional) Buscar por número — ej: 17" />
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="galeria-grid" class="grid"></div>
+  </main>
+
+  <footer class="wrap">© 2025 CEMNG Dionisio de Herrera</footer>
+
+  <script>
+    /* =============== Config =============== */
+    const TOTAL = 38; // fotos 1..38
+    // Donde buscar: 1) misma carpeta (./), 2) assetsgaleria/, 3) assets/galeria/
+    const BASES = ["./", "./assetsgaleria/", "./assets/galeria/"];
+    // Extensiones soportadas (minúsculas y MAYÚSCULAS)
+    const EXTS  = ["jpg","jpeg","png","webp","JPG","JPEG","PNG","WEBP"];
+
+    // Rangos por categoría (sin Cultura)
+    const RANGES = {
+      banda: [1, 10],
+      deportes: [11, 16],
+      viajes: [17, 24],
+      celebraciones: [25, 32],
+      trabajo: [33, 38]
+    };
+
+    /* =============== Utilidades =============== */
+    const $  = (s, c=document)=>c.querySelector(s);
+    const $$ = (s, c=document)=>Array.from(c.querySelectorAll(s));
+    const grid   = $("#galeria-grid");
+    const chips  = $$('[data-cat]');
+    const inputQ = $("#q");
+
+    const categoryOf = n => {
+      for(const [cat,[a,b]] of Object.entries(RANGES)) if(n>=a && n<=b) return cat;
+      return null;
+    };
+
+    // Genera la lista de rutas candidatas para un número n (todas las bases/exts)
+    const candidatesFor = n =>
+      BASES.flatMap(base => EXTS.map(ext => `${base}${n}.${ext}?v=1`));
+
+    // Crea una tarjeta IMG que prueba rutas una por una; si ninguna sirve, elimina la tarjeta
+    function makeCard(n){
+      const fig = document.createElement("figure");
+      fig.className = "card";
+      const img = document.createElement("img");
+      img.className = "thumb";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.alt = `${categoryOf(n) ?? 'foto'}-${n}`;
+      img.style.cursor = "zoom-in";
+      fig.appendChild(img);
+
+      const cand = candidatesFor(n);
+      let i = 0;
+      const tryNext = ()=>{
+        if(i >= cand.length){ fig.remove(); return; } // no existe: quitar hueco
+        img.src = cand[i++];
+      };
+      img.onerror = tryNext;
+      img.onload  = ()=> { img.onclick = ()=> openLightbox(n); }; // listo: habilita lightbox
+      tryNext();
+      return fig;
+    }
+
+    function render(filterCat="todas", query=""){
+      grid.innerHTML = "";
+      const q = (query || "").toLowerCase().trim();
+      const map = {
+        "todas":"todas","todo":"todas",
+        "banda":"banda","banda marcial":"banda",
+        "deporte":"deportes","deportes":"deportes",
+        "viaje":"viajes","viajes":"viajes",
+        "celebracion":"celebraciones","celebraciones":"celebraciones",
+        "trabajo":"trabajo","trabajo educativo social":"trabajo"
+      };
+      if(map[q]) filterCat = map[q];
+      const qn = parseInt(q,10);
+
+      for(let n=1;n<=TOTAL;n++){
+        const cat = categoryOf(n);
+        const matchCat = (filterCat==="todas" || filterCat===cat);
+        const matchQ   = (!q || Number.isNaN(qn) ? true : n===qn);
+        if(!(matchCat && matchQ)) continue;
+        grid.appendChild(makeCard(n));
+      }
+    }
+
+    /* =============== Lightbox =============== */
+    let lightbox, lbImg;
+    function ensureLightbox(){
+      if(lightbox) return;
+      lightbox = document.createElement("div");
+      lightbox.className = "lightbox";
+      lbImg = document.createElement("img");
+      lightbox.appendChild(lbImg);
+      document.body.appendChild(lightbox);
+      lightbox.addEventListener("click", ()=> lightbox.classList.remove("open"));
+      document.addEventListener("keydown", (e)=>{
+        if(e.key==="Escape" && lightbox.classList.contains("open")) lightbox.classList.remove("open");
+      });
+    }
+    function openLightbox(n){
+      ensureLightbox();
+      // En el lightbox también probamos variantes, por si la miniatura vino de otra
+      const cand = candidatesFor(n);
+      let i = 0;
+      const tryNext = ()=>{
+        if(i>=cand.length){ lightbox.classList.remove("open"); return; }
+        lbImg.src = cand[i++];
+      };
+      lbImg.onerror = tryNext;
+      tryNext();
+      lightbox.classList.add("open");
+    }
+
+    /* =============== UI =============== */
+    chips.forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        chips.forEach(b=>b.classList.remove("activo"));
+        btn.classList.add("activo");
+        const cat = btn.getAttribute("data-cat") || "todas";
+        render(cat, inputQ.value.trim());
+      });
+    });
+    inputQ && inputQ.addEventListener("input", ()=>{
+      const q = inputQ.value.trim();
+      const dict = {
+        "banda":"banda","banda marcial":"banda",
+        "deporte":"deportes","deportes":"deportes",
+        "viaje":"viajes","viajes":"viajes",
+        "celebracion":"celebraciones","celebraciones":"celebraciones",
+        "trabajo":"trabajo","trabajo educativo social":"trabajo",
+        "todas":"todas","todo":"todas"
+      };
+      const key = q.toLowerCase();
+      let cat = (document.querySelector(".chip.activo")?.getAttribute("data-cat")) || "todas";
+      if(dict[key]){
+        cat = dict[key];
+        const btn = document.querySelector(`[data-cat="${cat}"]`);
+        if(btn){ chips.forEach(b=>b.classList.remove("activo")); btn.classList.add("activo"); }
+      }
+      render(cat, q);
+    });
+
+    document.getElementById("btn-inicio")?.addEventListener("click", ()=>{
+      if(location.href.endsWith("galeria.html")){ window.location.href = "index.html"; return; }
+      history.back();
+    });
+
+    document.addEventListener("DOMContentLoaded", ()=> render("todas"));
+  </script>
+</body>
+</html>
